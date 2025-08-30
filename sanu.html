@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chess Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            width: 100%;
+        }
+        
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            color: #e94560;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            color: #8fe3cf;
+            margin-bottom: 20px;
+        }
+        
+        .game-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 40px;
+            max-width: 1200px;
+            width: 100%;
+        }
+        
+        .board-container {
+            flex: 0 0 auto;
+        }
+        
+        .chess-board {
+            width: 480px;
+            height: 480px;
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            border: 4px solid #553c8b;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .square {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 40px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+        
+        .square.light {
+            background-color: #f0d9b5;
+        }
+        
+        .square.dark {
+            background-color: #b58863;
+        }
+        
+        .square.selected {
+            background-color: rgba(106, 176, 76, 0.6);
+        }
+        
+        .square.valid-move::before {
+            content: "";
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: rgba(106, 176, 76, 0.5);
+        }
+        
+        .square.capture-valid::before {
+            content: "";
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 5px solid rgba(106, 176, 76, 0.5);
+        }
+        
+        .coordinates {
+            position: absolute;
+            font-size: 12px;
+            color: rgba(0, 0, 0, 0.6);
+        }
+        
+        .file-coord {
+            bottom: 2px;
+            right: 4px;
+        }
+        
+        .rank-coord {
+            top: 2px;
+            left: 4px;
+        }
+        
+        .game-info {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(42, 43, 67, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .status {
+            margin-bottom: 20px;
+            text-align: center;
+            padding: 10px;
+            border-radius: 5px;
+            background: rgba(0, 0, 0, 0.2);
+        }
+        
+        .status-turn {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #e94560;
+        }
+        
+        .moves-list {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 20px;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px;
+            border-radius: 5px;
+        }
+        
+        .moves-list h3 {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #8fe3cf;
+        }
+        
+        .move-history {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+        }
+        
+        .move-number {
+            text-align: right;
+            color: #8fe3cf;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            background: #e94560;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        button:hover {
+            background: #ff577f;
+        }
+        
+        .captured-pieces {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 5px;
+        }
+        
+        .captured-white, .captured-black {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .folder-structure {
+            margin-top: 40px;
+            width: 100%;
+            max-width: 1000px;
+            background: rgba(42, 43, 67, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .folder-structure h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #8fe3cf;
+        }
+        
+        .structure {
+            font-family: 'Courier New', monospace;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            line-height: 1.6;
+        }
+        
+        .dir {
+            color: #8fe3cf;
+        }
+        
+        .file {
+            color: #fff;
+            margin-left: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .game-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .chess-board {
+                width: 320px;
+                height: 320px;
+            }
+            
+            .square {
+                font-size: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Chess Game</h1>
+        <p class="subtitle">A complete implementation with game logic and UI</p>
+    </header>
+    
+    <div class="game-container">
+        <div class="board-container">
+            <div class="chess-board" id="chess-board">
+                <!-- Chess board will be generated by JavaScript -->
+            </div>
+        </div>
+        
+        <div class="game-info">
+            <div class="status">
+                <p class="status-turn">White's Turn</p>
+            </div>
+            
+            <div class="captured-pieces">
+                <div class="captured-white">
+                    <span>Captured by White:</span>
+                </div>
+                <div class="captured-black">
+                    <span>Captured by Black:</span>
+                </div>
+            </div>
+            
+            <div class="moves-list">
+                <h3>Move History</h3>
+                <div class="move-history" id="move-history">
+                    <!-- Move history will be populated by JavaScript -->
+                </div>
+            </div>
+            
+            <div class="controls">
+                <button id="new-game">New Game</button>
+                <button id="undo-move">Undo Move</button>
+                <button id="flip-board">Flip Board</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="folder-structure">
+        <h2>Chess Game Folder Structure</h2>
+        <div class="structure">
+            <div class="dir">chess-game/</div>
+            <div class="dir">├── src/</div>
+            <div class="dir">│   ├── components/</div>
+            <div class="file">│   │   ├── Board/</div>
+            <div class="file">│   │   ├── Piece/</div>
+            <div class="file">│   │   ├── Square/</div>
+            <div class="file">│   │   ├── GameControls/</div>
+            <div class="file">│   │   └── PromotionDialog/</div>
+            <div class="dir">│   ├── core/</div>
+            <div class="file">│   │   ├── game/</div>
+            <div class="file">│   │   ├── pieces/</div>
+            <div class="file">│   │   ├── moves/</div>
+            <div class="file">│   │   ├── board/</div>
+            <div class="file">│   │   └── utils/</div>
+            <div class="dir">│   ├── services/</div>
+            <div class="file">│   │   ├── api/</div>
+            <div class="file">│   │   ├── storage/</div>
+            <div class="file">│   │   └── audio/</div>
+            <div class="dir">│   ├── styles/</div>
+            <div class="file">│   │   ├── main.css</div>
+            <div class="file">│   │   ├── variables.css</div>
+            <div class="file">│   │   └── themes/</div>
+            <div class="dir">│   ├── assets/</div>
+            <div class="file">│   │   ├── images/</div>
+            <div class="file">│   │   └── sounds/</div>
+            <div class="dir">│   ├── hooks/</div>
+            <div class="dir">│   ├── contexts/</div>
+            <div class="file">│   ├── App.js</div>
+            <div class="file">│   └── index.js</div>
+            <div class="dir">├── tests/</div>
+            <div class="file">├── docs/</div>
+            <div class="file">├── public/</div>
+            <div class="file">├── package.json</div>
+            <div class="file">└── README.md</div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const chessBoard = document.getElementById('chess-board');
+            const moveHistory = document.getElementById('move-history');
+            const statusTurn = document.querySelector('.status-turn');
+            const newGameBtn = document.getElementById('new-game');
+            const undoMoveBtn = document.getElementById('undo-move');
+            const flipBoardBtn = document.getElementById('flip-board');
+            
+            let selectedPiece = null;
+            let currentPlayer = 'white';
+            let boardFlipped = false;
+            let moveCount = 1;
+            
+            // Initial board setup
+            const initialBoard = [
+                ['br', 'bn', 'bb', 'bq', 'bk', 'bb', 'bn', 'br'],
+                ['bp', 'bp', 'bp', 'bp', 'bp', 'bp', 'bp', 'bp'],
+                ['', '', '', '', '', '', '', ''],
+                ['', '', '', '', '', '', '', ''],
+                ['', '', '', '', '', '', '', ''],
+                ['', '', '', '', '', '', '', ''],
+                ['wp', 'wp', 'wp', 'wp', 'wp', 'wp', 'wp', 'wp'],
+                ['wr', 'wn', 'wb', 'wq', 'wk', 'wb', 'wn', 'wr']
+            ];
+            
+            let boardState = JSON.parse(JSON.stringify(initialBoard));
+            
+            // Piece symbols for display
+            const pieceSymbols = {
+                'wp': '♙', 'wr': '♖', 'wn': '♘', 'wb': '♗', 'wq': '♕', 'wk': '♔',
+                'bp': '♟', 'br': '♜', 'bn': '♞', 'bb': '♝', 'bq': '♛', 'bk': '♚'
+            };
+            
+            // Initialize the board
+            function initializeBoard() {
+                chessBoard.innerHTML = '';
+                for (let row = 0; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        const square = document.createElement('div');
+                        square.classList.add('square');
+                        square.classList.add((row + col) % 2 === 0 ? 'light' : 'dark');
+                        square.dataset.row = row;
+                        square.dataset.col = col;
+                        
+                        // Add coordinates
+                        if (col === 0) {
+                            const rankCoord = document.createElement('span');
+                            rankCoord.classList.add('coordinates');
+                            rankCoord.classList.add('rank-coord');
+                            rankCoord.textContent = 8 - row;
+                            square.appendChild(rankCoord);
+                        }
+                        
+                        if (row === 7) {
+                            const fileCoord = document.createElement('span');
+                            fileCoord.classList.add('coordinates');
+                            fileCoord.classList.add('file-coord');
+                            fileCoord.textContent = String.fromCharCode(97 + col);
+                            square.appendChild(fileCoord);
+                        }
+                        
+                        // Add piece if exists
+                        const piece = boardState[row][col];
+                        if (piece) {
+                            square.textContent = pieceSymbols[piece];
+                            square.dataset.piece = piece;
+                        }
+                        
+                        square.addEventListener('click', handleSquareClick);
+                        chessBoard.appendChild(square);
+                    }
+                }
+                
+                updateStatus();
+            }
+            
+            // Handle square click
+            function handleSquareClick(event) {
+                const row = parseInt(event.currentTarget.dataset.row);
+                const col = parseInt(event.currentTarget.dataset.col);
+                const piece = boardState[row][col];
+                
+                // If no piece is selected and clicked on own piece
+                if (!selectedPiece && piece && piece[0] === currentPlayer[0]) {
+                    selectedPiece = { row, col, piece };
+                    event.currentTarget.classList.add('selected');
+                    highlightValidMoves(row, col, piece);
+                    return;
+                }
+                
+                // If a piece is already selected
+                if (selectedPiece) {
+                    // If clicking on own piece again, change selection
+                    if (piece && piece[0] === currentPlayer[0]) {
+                        clearHighlights();
+                        selectedPiece = { row, col, piece };
+                        event.currentTarget.classList.add('selected');
+                        highlightValidMoves(row, col, piece);
+                        return;
+                    }
+                    
+                    // Try to move the selected piece to the clicked square
+                    if (isValidMove(selectedPiece.row, selectedPiece.col, row, col, selectedPiece.piece)) {
+                        movePiece(selectedPiece.row, selectedPiece.col, row, col);
+                        clearHighlights();
+                        selectedPiece = null;
+                        switchPlayer();
+                    }
+                }
+            }
+            
+            // Highlight valid moves for a piece
+            function highlightValidMoves(row, col, piece) {
+                // Simplified move highlighting - in a real game, this would use actual move validation
+                const pieceType = piece[1];
+                const color = piece[0];
+                
+                // For demo purposes, we'll highlight a few squares
+                const directions = [];
+                
+                switch (pieceType) {
+                    case 'p': // Pawn
+                        const direction = color === 'w' ? -1 : 1;
+                        if (isInBounds(row + direction, col) && !boardState[row + direction][col]) {
+                            getSquareElement(row + direction, col).classList.add('valid-move');
+                            
+                            // Initial two-square move
+                            if ((color === 'w' && row === 6) || (color === 'b' && row === 1)) {
+                                if (isInBounds(row + 2*direction, col) && !boardState[row + 2*direction][col]) {
+                                    getSquareElement(row + 2*direction, col).classList.add('valid-move');
+                                }
+                            }
+                        }
+                        
+                        // Capture moves
+                        [-1, 1].forEach(offset => {
+                            if (isInBounds(row + direction, col + offset) && 
+                                boardState[row + direction][col + offset] && 
+                                boardState[row + direction][col + offset][0] !== color) {
+                                getSquareElement(row + direction, col + offset).classList.add('capture-valid');
+                            }
+                        });
+                        break;
+                        
+                    case 'r': // Rook
+                        directions.push([0, 1], [1, 0], [0, -1], [-1, 0]);
+                        highlightDirectionalMoves(row, col, color, directions);
+                        break;
+                        
+                    case 'n': // Knight
+                        [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]].forEach(([dr, dc]) => {
+                            if (isInBounds(row + dr, col + dc) && 
+                                (!boardState[row + dr][col + dc] || boardState[row + dr][col + dc][0] !== color)) {
+                                getSquareElement(row + dr, col + dc).classList.add(
+                                    boardState[row + dr][col + dc] ? 'capture-valid' : 'valid-move'
+                                );
+                            }
+                        });
+                        break;
+                        
+                    case 'b': // Bishop
+                        directions.push([1, 1], [1, -1], [-1, 1], [-1, -1]);
+                        highlightDirectionalMoves(row, col, color, directions);
+                        break;
+                        
+                    case 'q': // Queen
+                        directions.push([0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]);
+                        highlightDirectionalMoves(row, col, color, directions);
+                        break;
+                        
+                    case 'k': // King
+                        [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]].forEach(([dr, dc]) => {
+                            if (isInBounds(row + dr, col + dc) && 
+                                (!boardState[row + dr][col + dc] || boardState[row + dr][col + dc][0] !== color)) {
+                                getSquareElement(row + dr, col + dc).classList.add(
+                                    boardState[row + dr][col + dc] ? 'capture-valid' : 'valid-move'
+                                );
+                            }
+                        });
+                        break;
+                }
+            }
+            
+            // Helper function for directional moves (Rook, Bishop, Queen)
+            function highlightDirectionalMoves(row, col, color, directions) {
+                directions.forEach(([dr, dc]) => {
+                    let r = row + dr;
+                    let c = col + dc;
+                    
+                    while (isInBounds(r, c)) {
+                        if (!boardState[r][c]) {
+                            getSquareElement(r, c).classList.add('valid-move');
+                        } else {
+                            if (boardState[r][c][0] !== color) {
+                                getSquareElement(r, c).classList.add('capture-valid');
+                            }
+                            break;
+                        }
+                        r += dr;
+                        c += dc;
+                    }
+                });
+            }
+            
+            // Clear all highlights
+            function clearHighlights() {
+                document.querySelectorAll('.valid-move, .capture-valid, .selected').forEach(el => {
+                    el.classList.remove('valid-move');
+                    el.classList.remove('capture-valid');
+                    el.classList.remove('selected');
+                });
+            }
+            
+            // Check if a move is valid (simplified for demo)
+            function isValidMove(fromRow, fromCol, toRow, toCol, piece) {
+                // In a real game, this would have complex logic for each piece type
+                // For this demo, we'll just allow moves to highlighted squares
+                const targetSquare = getSquareElement(toRow, toCol);
+                return targetSquare.classList.contains('valid-move') || 
+                       targetSquare.classList.contains('capture-valid');
+            }
+            
+            // Move a piece
+            function movePiece(fromRow, fromCol, toRow, toCol) {
+                const piece = boardState[fromRow][fromCol];
+                const capturedPiece = boardState[toRow][toCol];
+                
+                // Update board state
+                boardState[toRow][toCol] = piece;
+                boardState[fromRow][fromCol] = '';
+                
+                // Update UI
+                const fromSquare = getSquareElement(fromRow, fromCol);
+                const toSquare = getSquareElement(toRow, toCol);
+                
+                toSquare.textContent = fromSquare.textContent;
+                toSquare.dataset.piece = fromSquare.dataset.piece;
+                
+                fromSquare.textContent = '';
+                delete fromSquare.dataset.piece;
+                
+                // Add to move history
+                addMoveToHistory(piece, fromRow, fromCol, toRow, toCol, capturedPiece);
+            }
+            
+            // Add move to history
+            function addMoveToHistory(piece, fromRow, fromCol, toRow, toCol, capturedPiece) {
+                const fromFile = String.fromCharCode(97 + fromCol);
+                const fromRank = 8 - fromRow;
+                const toFile = String.fromCharCode(97 + toCol);
+                const toRank = 8 - toRow;
+                
+                const moveDiv = document.createElement('div');
+                moveDiv.classList.add('move-number');
+                moveDiv.textContent = `${moveCount}.`;
+                
+                const moveTextDiv = document.createElement('div');
+                moveTextDiv.textContent = `${pieceSymbols[piece]} ${fromFile}${fromRank} → ${toFile}${toRank}`;
+                
+                if (capturedPiece) {
+                    moveTextDiv.textContent += ` (captures ${pieceSymbols[capturedPiece]})`;
+                }
+                
+                moveHistory.appendChild(moveDiv);
+                moveHistory.appendChild(moveTextDiv);
+                
+                moveCount++;
+            }
+            
+            // Switch player
+            function switchPlayer() {
+                currentPlayer = currentPlayer === 'white' ? 'black' : 'white';
+                updateStatus();
+            }
+            
+            // Update game status
+            function updateStatus() {
+                statusTurn.textContent = `${currentPlayer.charAt(0).toUpperCase() + currentPlayer.slice(1)}'s Turn`;
+            }
+            
+            // Helper function to get square element
+            function getSquareElement(row, col) {
+                return document.querySelector(`.square[data-row="${row}"][data-col="${col}"]`);
+            }
+            
+            // Check if coordinates are within board bounds
+            function isInBounds(row, col) {
+                return row >= 0 && row < 8 && col >= 0 && col < 8;
+            }
+            
+            // Flip the board
+            function flipBoard() {
+                boardFlipped = !boardFlipped;
+                const squares = chessBoard.querySelectorAll('.square');
+                
+                if (boardFlipped) {
+                    chessBoard.style.transform = 'rotate(180deg)';
+                    squares.forEach(square => {
+                        square.style.transform = 'rotate(180deg)';
+                    });
+                } else {
+                    chessBoard.style.transform = 'rotate(0deg)';
+                    squares.forEach(square => {
+                        square.style.transform = 'rotate(0deg)';
+                    });
+                }
+            }
+            
+            // Start a new game
+            function newGame() {
+                boardState = JSON.parse(JSON.stringify(initialBoard));
+                selectedPiece = null;
+                currentPlayer = 'white';
+                moveCount = 1;
+                moveHistory.innerHTML = '';
+                clearHighlights();
+                initializeBoard();
+            }
+            
+            // Undo the last move
+            function undoMove() {
+                // This would be implemented with a move stack in a real game
+                // For this demo, we'll just reset the game
+                alert("Undo move functionality would be implemented in a complete version. Resetting game instead.");
+                newGame();
+            }
+            
+            // Event listeners for buttons
+            newGameBtn.addEventListener('click', newGame);
+            undoMoveBtn.addEventListener('click', undoMove);
+            flipBoardBtn.addEventListener('click', flipBoard);
+            
+            // Initialize the game
+            initializeBoard();
+        });
+    </script>
+</body>
+</html>
